@@ -1,0 +1,46 @@
+{
+  "generated_at_utc": "2026-12-03T10:39:19Z",
+  "source_file": "rawdata.csv",
+  "source_path": "D:\\Github\\MLOps-PM2.5Predictor\\data\\raw\\rawdata.csv",
+  "output_file": "cleandata.csv",
+  "rows": {
+    "raw_rows": 43220,
+    "bad_timestamp": 0,
+    "blank_parameter": 0,
+    "bad_value": 0,
+    "duplicates": 0,
+    "cleaned_rows": 43220,
+    "published_rows": 43220
+  },
+  "first_hour_utc": "2025-11-27T15:00:00Z",
+  "last_hour_utc": "2026-12-03T09:00:00Z",
+  "parameters": [
+    "pm1",
+    "pm25",
+    "relativehumidity",
+    "temperature",
+    "um003"
+  ],
+  "unit_conflicts": {},
+  "output_columns": [
+    "sensor_id",
+    "parameter",
+    "units",
+    "datetime_utc",
+    "datetime_local",
+    "value",
+    "ingested_at_utc",
+    "preprocessed_at_utc"
+  ],
+  "settings": {
+    "input_path": "D:\\Github\\MLOps-PM2.5Predictor\\data\\raw\\rawdata.csv",
+    "output_path": "D:\\Github\\MLOps-PM2.5Predictor\\data\\preprocessed\\cleandata.csv",
+    "dry_run": false,
+    "double": false,
+    "timestamp_only": false,
+    "timestamp": "20261203_103919"
+  },
+  "library_versions": {
+    "pandas": "3.0.5"
+  }
+}

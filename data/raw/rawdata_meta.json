@@ -1,0 +1,64 @@
+{
+  "generated_at_utc": "2026-12-03T10:38:40Z",
+  "source_file": "rawdata.csv",
+  "source_path": "D:\\Github\\MLOps-PM2.5Predictor\\data\\raw\\rawdata.csv",
+  "output_file": "rawdata.csv",
+  "rows": 43220,
+  "sensors": [
+    {
+      "sensor_id": 14739442,
+      "parameter": "pm1",
+      "units": "µg/m³"
+    },
+    {
+      "sensor_id": 14739443,
+      "parameter": "pm25",
+      "units": "µg/m³"
+    },
+    {
+      "sensor_id": 14739444,
+      "parameter": "relativehumidity",
+      "units": "%"
+    },
+    {
+      "sensor_id": 14739445,
+      "parameter": "temperature",
+      "units": "c"
+    },
+    {
+      "sensor_id": 14739446,
+      "parameter": "um003",
+      "units": "particles/cm³"
+    }
+  ],
+  "parameters": [
+    "pm1",
+    "pm25",
+    "relativehumidity",
+    "temperature",
+    "um003"
+  ],
+  "first_hour_utc": "2025-11-27T15:00:00Z",
+  "last_hour_utc": "2026-12-03T09:00:00Z",
+  "overlap_minutes": 120,
+  "since_days": null,
+  "force_full": false,
+  "settings": {
+    "env_file": "D:\\Github\\MLOps-PM2.5Predictor\\.env",
+    "api_key": "bd85d2440df699a7159a13e08bf9f750333b2f9ec42cc175d082c587731a7081",
+    "raw_dir": "D:\\Github\\MLOps-PM2.5Predictor\\data\\raw",
+    "location_id": 6144741,
+    "overlap_minutes": 120,
+    "max_pages": 200,
+    "since_days": null,
+    "force_full": false,
+    "dry_run": false,
+    "double": false,
+    "timestamp_only": false,
+    "timestamp": "20261203_103831"
+  },
+  "library_versions": {
+    "polars": "1.44.2",
+    "requests": "2.34.2"
+  }
+}
