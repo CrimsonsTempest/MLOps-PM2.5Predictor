@@ -89,6 +89,28 @@ jobs:
             exit 1
           }
 
+      - name: Check MLflow server connectivity (3 retries)
+        id: mlflow-check
+        shell: bash
+        run: |
+          MAX_RETRIES=3
+          RETRY_DELAY=5
+          for i in $(seq 1 $MAX_RETRIES); do
+            echo "Attempt $i/$MAX_RETRIES: checking $MLFLOW_TRACKING_URI ..."
+            if curl -sS --max-time 10 "$MLFLOW_TRACKING_URI/health" >/dev/null 2>&1 || \
+               curl -sS --max-time 10 "$MLFLOW_TRACKING_URI" >/dev/null 2>&1; then
+              echo "MLflow server is reachable"
+              echo "mlflow_available=true" >> $GITHUB_OUTPUT
+              exit 0
+            fi
+            echo "Attempt $i failed: MLflow server not reachable"
+            if [ "$i" -lt "$MAX_RETRIES" ]; then
+              sleep $RETRY_DELAY
+            fi
+          done
+          echo "::warning::MLflow server not reachable after $MAX_RETRIES attempts. Proceeding without MLflow tracking/registry."
+          echo "mlflow_available=false" >> $GITHUB_OUTPUT
+
       - name: Pull DVC data
         run: dvc pull
 
@@ -96,12 +118,16 @@ jobs:
         id: train-default
         shell: bash
         run: |
-          # Values mirrored from config/ci_config.yaml (evaluation.train_frac,
-          # evaluation.val_frac).
+          MLFLOW_FLAG=""
+          if [ "${{ steps.mlflow-check.outputs.mlflow_available }}" = "false" ]; then
+            MLFLOW_FLAG="--no-mlflow"
+            echo "::warning::Training without MLflow (server unreachable)"
+          fi
           python src/train/train.py \
             --tracking-uri "$MLFLOW_TRACKING_URI" \
             --train-frac 0.70 \
-            --val-frac 0.15
+            --val-frac 0.15 \
+            $MLFLOW_FLAG
 
       - name: Evaluate default model
         id: evaluate-default
@@ -120,13 +146,16 @@ jobs:
         if: steps.evaluate-default.outputs.default-eval-failed == 'true'
         shell: bash
         run: |
-          # Optuna hyperparameter search + training, max 10 minutes, default n-trials.
-          # Searches params, trains the final model, and saves it directly;
-          # no separate retrain step needed.
+          MLFLOW_FLAG=""
+          if [ "${{ steps.mlflow-check.outputs.mlflow_available }}" = "false" ]; then
+            MLFLOW_FLAG="--no-mlflow"
+            echo "::warning::Training without MLflow (server unreachable)"
+          fi
           timeout 10m python src/train/train.py --tune --tune-timeout 600 \
             --tracking-uri "$MLFLOW_TRACKING_URI" \
             --train-frac 0.70 \
-            --val-frac 0.15
+            --val-frac 0.15 \
+            $MLFLOW_FLAG
 
       - name: Evaluate against persistence baseline
         run: |
@@ -139,12 +168,18 @@ jobs:
             --min-skill 0.20
 
       - name: Register model and move version to Staging
+        if: steps.mlflow-check.outputs.mlflow_available == 'true'
         run: |
           python src/registry/register_model.py \
             --tracking-uri "$MLFLOW_TRACKING_URI" \
             --model-name "$MLFLOW_MODEL_NAME" \
             --model-meta models/model_meta.json \
             --evaluation-report models/evaluation_report.json
+
+      - name: Skip model registration (MLflow unavailable)
+        if: steps.mlflow-check.outputs.mlflow_available == 'false'
+        run: |
+          echo "::warning::Skipping model registration — MLflow server unreachable. Model trained and evaluated locally."
 
       - name: Upload evaluation report
         if: always()
