@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+httpx
+prometheus-client
+pandas
+numpy
+scikit-learn

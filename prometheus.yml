@@ -36,3 +36,9 @@ scrape_configs:
       - targets: ['forecast-service:8000']
     metrics_path: '/metrics'
     scrape_interval: 15s
+
+  - job_name: 'evaluator-service'
+    static_configs:
+      - targets: ['evaluator-service:8002']
+    metrics_path: '/metrics'
+    scrape_interval: 15s

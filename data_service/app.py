@@ -221,13 +221,15 @@ def get_all_data():
 
 
 @app.get("/data/train")
-def get_train_data():
+def get_train_data(n: int | None = Query(default=None, ge=1, le=10000)):
     df = get_cache()
     target_cols = [c for c in df.columns if c.startswith("target_delta_")]
     if not target_cols:
         raise HTTPException(status_code=404, detail="No target columns found")
     
     train_df = df.dropna(subset=[target_cols[0]])
+    if n is not None:
+        train_df = train_df.tail(n)
     return train_df.to_dict(orient="records")
 
 
