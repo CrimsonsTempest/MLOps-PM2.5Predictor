@@ -43,6 +43,12 @@ Berikut adalah flow dari system yang akan dibuat
 │           ├── v2.dvc            # pointer DVC versi 2
 │           ├── v1/               # artefak MLflow versi 1 (DVC-tracked)
 │           └── v2/               # artefak MLflow versi 2 (DVC-tracked)
+├── data_service/             # Data service (hourly pipeline + feature serving)
+│   ├── Dockerfile
+│   └── app.py
+├── forecast_service/         # Forecast service (24h prediction + cache)
+│   ├── Dockerfile
+│   └── app.py
 ├── notebooks/              # notebook eksplorasi
 ├── src/
 │   ├── data/
@@ -266,6 +272,71 @@ Stack `api-service` (FastAPI cache) dipindah ke `docker-compose.lk09.yaml` dan d
 ```bash
 docker compose -f docker-compose.lk09.yaml up -d
 ```
+
+## Data Service & Forecast Service (LK-11)
+
+Stack sekarang terdiri dari 2 layanan baru:
+
+1. **data-service** (port 8001) — Menjalankan pipeline data setiap jam (`ingest_data.py → preprocess.py → feature_engineer.py`), menyajikan fitur dari `processed_data.csv` dengan cache in-memory.
+2. **forecast-service** (port 8000) — Endpoint prediksi 24 jam ke depan, mengambil data terbaru dari data-service, memanggil model via nginx, dan mengembalikan prediksi absolut PM2.5.
+
+### Arsitektur
+
+```
+forecast-service (8000) → nginx (8080) → model-serving (3 replicas)
+         ↓
+data-service (8001) → pipeline hourly → processed_data.csv
+```
+
+### Data Service
+
+**Endpoint:**
+| Method | Path | Fungsi |
+|--------|------|--------|
+| GET | `/data/all` | Semua baris (7227 rows, 46 kolom) |
+| GET | `/data/train` | Baris dengan target non-null |
+| GET | `/data/latest?n=48` | N baris terbaru |
+| GET | `/health` | Status service |
+| GET | `/metrics` | Prometheus metrics |
+
+**Environment:**
+- `RUN_PIPELINE=true` (default) — jalankan pipeline setiap jam
+- `RUN_PIPELINE=false` — nonaktifkan scheduler (untuk orchestrator eksternal)
+
+### Forecast Service
+
+**Endpoint:**
+| Method | Path | Fungsi |
+|--------|------|--------|
+| GET | `/latest-forecast` | Prediksi 24 jam dari data terbaru |
+| POST | `/invocations` | Proxy ke MLflow (custom payload) |
+| GET | `/health` | Status service + upstream |
+| GET | `/metrics` | Prometheus metrics |
+
+**Cache:** TTL 1 jam, key = `base_datetime` (otomatis miss saat data baru)
+
+### Menjalankan Stack Lengkap
+
+```bash
+# Build dan jalankan semua service
+docker compose up -d --build
+
+# Cek status
+docker compose ps
+
+# Test endpoint
+curl http://localhost:8001/data/latest?n=5
+curl http://localhost:8000/latest-forecast
+```
+
+### Prometheus Targets
+
+Prometheus sekarang scrape dari 5 target:
+- `model-serving:8080/metrics`
+- `nginx-exporter:9113/metrics`
+- `data-service:8001/metrics`
+- `forecast-service:8000/metrics`
+- `prometheus:9090/metrics`
 
 ### Deprecated
 

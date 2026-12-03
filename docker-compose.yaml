@@ -1,4 +1,53 @@
 services:
+  data-service:
+    build:
+      context: .
+      dockerfile: data_service/Dockerfile
+    image: pm25-data-service:latest
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./data:/app/data
+      - ./src:/app/src
+      - .env:/app/.env:ro
+    environment:
+      - API_KEY=${API_KEY}
+      - RUN_PIPELINE=true
+    networks:
+      - pm25-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  forecast-service:
+    build:
+      context: .
+      dockerfile: forecast_service/Dockerfile
+    image: pm25-forecast-service:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - .env:/app/.env:ro
+    environment:
+      - DATA_SERVICE_URL=http://data-service:8001
+      - SERVING_PROXY_URL=http://serving-proxy:8080
+    networks:
+      - pm25-net
+    depends_on:
+      data-service:
+        condition: service_healthy
+      serving-proxy:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
   model-serving:
     build:
       context: .
@@ -55,6 +104,8 @@ services:
     depends_on:
       - model-serving
       - nginx-exporter
+      - data-service
+      - forecast-service
 
   grafana:
     image: grafana/grafana:11.1.0

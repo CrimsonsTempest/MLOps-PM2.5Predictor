@@ -24,3 +24,15 @@ scrape_configs:
       - targets: ['nginx-exporter:9113']
     metrics_path: '/metrics'
     scrape_interval: 15s
+
+  - job_name: 'data-service'
+    static_configs:
+      - targets: ['data-service:8001']
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+
+  - job_name: 'forecast-service'
+    static_configs:
+      - targets: ['forecast-service:8000']
+    metrics_path: '/metrics'
+    scrape_interval: 15s
